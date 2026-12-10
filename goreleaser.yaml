@@ -1,0 +1,42 @@
+version: 2
+before:
+  hooks:
+    - go mod download
+dist: bin
+project_name: ecr-credential-provider
+builds:
+  - env:
+      - CGO_ENABLED=0
+    binary: "{{ .ProjectName }}"
+    goos:
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -w
+      - -s
+      - -X k8s.io/component-base/version.gitVersion={{ .Version }}
+      - -X main.gitVersion={{ .Version }}
+    main: .
+    hooks:
+      post: chmod +x "{{ .Path }}"
+
+archives:
+  - format: binary
+    # This name template assures uname compatibility
+    name_template: >-
+      {{ tolower .ProjectName }}-{{ tolower .Os }}-{{ .Arch }}
+
+checksum:
+  name_template: 'checksums.txt'
+snapshot:
+  version_template: "{{ incpatch .Version }}-SNAPSHOT"
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^Merge\spull\srequest\s'
